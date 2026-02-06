@@ -1,0 +1,179 @@
+﻿@page
+@model IndexModel
+
+@{
+    ViewData["Title"] = "Home page";
+}
+
+<div class="text-center">
+    <h1 class="display-4">現在の日時</h1>
+
+    <p>
+       <span id="jstLabel">日本時間：</span>
+       <span id="jstDate"></span>
+       <span id="jstWeekday"></span>
+       <span id="jstClock"></span>
+    </p>
+
+    <p>
+        UTC Time:
+        <span id="utcDate"></span>
+        <span id="utcWeekday"></span>
+        <span id="utcTime"></span>
+        <span id="utcClock"></span>
+    </p>
+
+    <button id="toggleEra" type="button" class="btn btn-outline-secondary btn-sm">
+    → 和暦表示
+    </button>
+
+</div>
+
+<div class="moon-phase card mt-4">
+    <h2>🌙 月齢情報</h2>
+
+    @if (Model.MoonPhase is not null)
+    {
+        <p>
+            月齢：@Model.MoonPhase.AgeDays.ToString("0.0") 日
+            （@Model.MoonPhase.PhaseName）
+        </p>
+        <p>
+            照度：約 @( (Model.MoonPhase.Illumination * 100).ToString("0") ) %
+        </p>
+    }
+    else
+    {
+        <p>月齢情報を取得できませんでした。</p>
+    }
+</div>
+
+@if (Model.Sun is not null)
+{
+  <div class="card mt-4">
+    <h2>☀ 太陽</h2>
+    <p>日の出：@((Model.Sun?.Sunrise?.ToLocalTime().ToString("HH:mm")) ?? "--")</p>
+    <p>日の入：@((Model.Sun?.Sunset?.ToLocalTime().ToString("HH:mm")) ?? "--")</p>
+    <p>南中：@((Model.Sun?.SolarNoon?.ToLocalTime().ToString("HH:mm")) ?? "--")</p>
+    <p>昼の長さ：@((Model.Sun?.DayLength?.ToString(@"hh\:mm")) ?? "--")</p>
+  </div>
+}
+
+@section Scripts {
+    <script>
+        let useWareki = false; // false = 西暦, true = 和暦
+
+        function toWareki(year, month, day) {
+            const date = new Date(year, month - 1, day);
+
+            const eras = [
+                { name: '令和', start: new Date(2019, 4, 1) },
+                { name: '平成', start: new Date(1989, 0, 8) },
+                { name: '昭和', start: new Date(1926, 11, 25) },
+                { name: '大正', start: new Date(1912, 6, 30) },
+                { name: '明治', start: new Date(1868, 0, 25) }
+            ];
+
+            for (const era of eras) {
+                if (date >= era.start) {
+                   const eraYear = date.getFullYear() - era.start.getFullYear() + 1;
+                   return { eraName: era.name, eraYear };
+                }
+            }
+
+            // それより前は素直に西暦
+            return { eraName: '西暦', eraYear: year };
+        }
+        
+        function formatJapaneseDate(dateStr) {
+            // "2026-01-18" → year, month, day
+            const [yStr, mStr, dStr] = dateStr.split('-');
+            const y = Number(yStr);
+            const m = Number(mStr);
+            const d = Number(dStr);
+
+            if (!useWareki) {
+                // 西暦表示
+                return `西暦${y}年${m}月${d}日`;
+            }
+
+            // 和暦表示
+            const { eraName, eraYear } = toWareki(y, m, d);
+            const eraYearLabel = eraYear === 1 ? '元年' : `${eraYear}年`;
+            return `${eraName}${eraYearLabel}${m}月${d}日`;
+        }
+
+        const weekJP = ['日','月','火','水','木','金','土'];
+
+        function getJSTWeekday(d) {
+            return weekJP[d.getDay()];
+        }
+        
+        
+        const weekEN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+        function getUTCWeekday(d) {
+            return weekEN[d.getUTCDay()];
+        }
+        async function updateClock() {
+            try {
+                const res = await fetch('/api/time');
+                const data = await res.json();
+                // data.jst / data.utc は今まで通り "2026-01-18 (日) 22:13:20" の想定
+
+                // --- JST ---
+                const [jDate, jWeek, jTime] = data.jst.split(' ');
+                document.getElementById('jstDate').textContent = formatJapaneseDate(jDate);
+                document.getElementById('jstWeekday').textContent = jWeek;
+                document.getElementById('jstClock').textContent = jTime;
+
+                // 曜日色クラス（今までどおり）
+                let cls = 'weekday';
+                if (jWeek.includes('(日)')) cls = 'sun-day';
+                else if (jWeek.includes('(土)')) cls = 'sat-day';
+                document.getElementById('jstWeekday').className = cls;
+
+                // --- UTC（こっちは今までと同じ形式のまま）---
+                const now = new Date();
+
+                const uWeek = getUTCWeekday(now); // Sun / Mon / ...
+
+                const uDate =
+                    `${now.getUTCFullYear()}-${now.getUTCMonth()+1}-${now.getUTCDate()}`;
+
+                const uTime =
+                    `${String(now.getUTCHours()).padStart(2,'0')}:` +
+                    `${String(now.getUTCMinutes()).padStart(2,'0')}:` +
+                    `${String(now.getUTCSeconds()).padStart(2,'0')}`;
+                
+                document.getElementById('utcDate').textContent = uDate;
+                document.getElementById('utcWeekday').textContent = uWeek;
+                document.getElementById('utcClock').textContent = uTime;
+
+                // UTC も曜日色つけたいなら↓も残す
+                let uCls = 'weekday';
+                if (uWeek.includes('Sun')) uCls = 'sun-day';
+                else if (uWeek.includes('Sat')) uCls = 'sat-day';
+                document.getElementById('utcWeekday').className = uCls;
+
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        // ボタンで 西暦⇔和暦 を切り替え
+        const toggleBtn = document.getElementById('toggleEra');
+        if (toggleBtn) {
+            toggleBtn.addEventListener('click', () => {
+                useWareki = !useWareki;
+                toggleBtn.textContent = useWareki ? '→ 西暦表示' : '→ 和暦表示';
+                // 切り替えたタイミングでもう一度描画
+                updateClock();
+            });
+        }
+
+        // 初回 & 1秒ごと更新
+        updateClock();
+        setInterval(updateClock, 1000);
+    </script>
+}
