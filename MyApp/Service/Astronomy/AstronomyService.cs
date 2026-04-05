@@ -102,7 +102,7 @@ namespace MyApp.Service.Astronomy
             Console.WriteLine("----- Horizons result head -----");
             Console.WriteLine(result.Substring(0, Math.Min(800, result.Length)));
             Console.WriteLine("----- end -----");
-
+            
             if (!result.Contains("$$SOE") || !result.Contains("$$EOE"))
             {
                 var head = result.Substring(0, Math.Min(1200, result.Length));

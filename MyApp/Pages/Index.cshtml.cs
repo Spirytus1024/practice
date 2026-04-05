@@ -12,7 +12,7 @@ public class IndexModel : PageModel
     public IndexModel(
         MoonPhaseService moonPhaseService,
         AstronomyService astronomyService,
-        SunService sunService)                 // ★追加
+     SunService sunService)                 // ★追加
     {
         _MoonPhaseService = moonPhaseService;
         _AstronomyService = astronomyService;
@@ -44,11 +44,23 @@ public class IndexModel : PageModel
        // 東京駅付近
         double latDeg = 35.681236;
         double lonDeg = 139.767022; 
+        
+        // 太陽情報を取得
+        // JSTの今日
+        var jstDate = JstNow.Date;
 
-        var data = await _SunService.GetSunAsync(latDeg, lonDeg);
+        // JSTの正午
+        var jstNoon = jstDate.AddHours(12);
 
-        // 太陽（1日の基準）を取得
-        Sun = await _SunService.GetSunAsync(latDeg, lonDeg);
+        // UTCに変換
+        var utcForSun = TimeZoneInfo.ConvertTimeToUtc(jstNoon, jstZone);
+
+        // 取得
+        Sun = await _SunService.GetSunAsync(latDeg, lonDeg, utcForSun);
+
+        Console.WriteLine(Sun is null
+            ? "Sun=null"
+            : $"Sun: Sunrise={Sun.Sunrise}, SolarNoon={Sun.SolarNoon}, Sunset={Sun.Sunset}, DayLength={Sun.DayLength}");
 
         // 月齢情報を取得
         MoonPhase = _MoonPhaseService.GetMoonPhase(DateTime.UtcNow);

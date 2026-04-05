@@ -1,6 +1,25 @@
+# Astronomy Digital Clock
 
-# Haikus for Codespaces
+ASP.NET Core を使用して作成した天文時計アプリです。
 
-This is a quick node project template for demoing Codespaces. It is based on the [Azure node sample](https://github.com/Azure-Samples/nodejs-docs-hello-world). It's great!!!
+NASA JPL Horizons API を非同期で呼び出し、
+月齢・月相・照度を表示します。
 
-Point your browser to [Quickstart for GitHub Codespaces](https://docs.github.com/en/codespaces/getting-started/quickstart) for a tour of using Codespaces with this repo.
+## 技術スタック
+
+- ASP.NET Core
+- C#
+- Razor Pages
+- Web API
+- JSON
+- HttpClient
+- async / await
+
+## 機能
+
+- UTC / 日本時間表示
+- 和暦表示
+- 月齢計算
+- 月相表示
+- 照度表示
+- 太陽情報（日の出・日の入・南中・昼の長さ）

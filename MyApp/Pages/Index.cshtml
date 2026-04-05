@@ -48,16 +48,39 @@
     }
 </div>
 
-@if (Model.Sun is not null)
-{
-  <div class="card mt-4">
+<div class="card mt-4">
     <h2>☀ 太陽</h2>
-    <p>日の出：@((Model.Sun?.Sunrise?.ToLocalTime().ToString("HH:mm")) ?? "--")</p>
-    <p>日の入：@((Model.Sun?.Sunset?.ToLocalTime().ToString("HH:mm")) ?? "--")</p>
-    <p>南中：@((Model.Sun?.SolarNoon?.ToLocalTime().ToString("HH:mm")) ?? "--")</p>
-    <p>昼の長さ：@((Model.Sun?.DayLength?.ToString(@"hh\:mm")) ?? "--")</p>
-  </div>
+
+    @if (Model.Sun is null || !Model.Sun.Sunrise.HasValue || !Model.Sun.Sunset.HasValue || !Model.Sun.SolarNoon.HasValue)
+    {
+         <p>データ未取得</p>
+        <p>日の出：--</p>
+        <p>日の入：--</p>
+        <p>南中：--</p>
+        <p>昼の長さ：--</p>
+    }
+    
+    @{
+    var jstZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Tokyo");
+
+    var sunriseUtc = DateTime.SpecifyKind(Model.Sun!.Sunrise!.Value, DateTimeKind.Utc);
+    var sunsetUtc = DateTime.SpecifyKind(Model.Sun!.Sunset!.Value, DateTimeKind.Utc);
+    var solarNoonUtc = DateTime.SpecifyKind(Model.Sun!.SolarNoon!.Value, DateTimeKind.Utc);
+
+    var sunriseJst = TimeZoneInfo.ConvertTimeFromUtc(sunriseUtc, jstZone);
+    var sunsetJst = TimeZoneInfo.ConvertTimeFromUtc(sunsetUtc, jstZone);
+    var solarNoonJst = TimeZoneInfo.ConvertTimeFromUtc(solarNoonUtc, jstZone);
 }
+
+<p>日の出：@sunriseJst.ToString("HH:mm")</p>
+<p>日の入：@sunsetJst.ToString("HH:mm")</p>
+<p>南中：@solarNoonJst.ToString("HH:mm")</p>
+<p>
+    昼の長さ：
+    @(Model.Sun.DayLength is double s
+        ? TimeSpan.FromSeconds(s).ToString(@"hh\:mm")
+        : "--")
+</p>
 
 @section Scripts {
     <script>
