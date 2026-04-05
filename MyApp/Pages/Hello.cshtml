@@ -1,0 +1,44 @@
+@page
+@model MyApp.Pages.HelloModel
+@{
+    ViewData["Title"] = "Hello";
+}
+
+<h1>@Model.Message</h1>
+
+
+<p>UTC Time: <span id="utcTime">Loading...</span></p>
+<p>JST Time: <span id="jstTime">Loading...</span></p>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const utcEl = document.getElementById('utcTime');
+            const jstEl = document.getElementById('jstTime');
+
+            async function updateTime() {
+                try {
+                    const res = await fetch('/api/time');   // Program.cs で作ったエンドポイント
+                    if (!res.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+
+                    const data = await res.json();
+                    // /api/time が { "utc": "...", "jst": "..." } を返してる想定
+                    utcEl.textContent = data.utc;
+                    jstEl.textContent = data.jst;
+                } catch (err) {
+                    console.error('Failed to fetch time:', err);
+                    utcEl.textContent = 'Error';
+                    jstEl.textContent = 'Error';
+                }
+            }
+
+            // まず1回更新して…
+            updateTime();
+            // そのあと1秒ごとに更新
+            setInterval(updateTime, 1000);
+        });
+    </script>
+}
+
